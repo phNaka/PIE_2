@@ -1,4 +1,4 @@
--- PIE2 - FinanceAI · schema.sql
+-- PIE2 - FinanceAI · seed.sql
 -- Dados de exemplo, rode depois de schema.sql
 
 SET NAMES utf8mb4;
@@ -19,12 +19,14 @@ INSERT INTO categoria (nome, tipo) VALUES
     ('Lazer', 'despesa'),
     ('Serviços e contas', 'despesa');
 
+-- A senha FinanceAI2026! destina-se à conta local de demonstração.
+SET @hash_demo = '$2b$12$AFdGHJUVzfaNrp6tMOqK4..xlIVCmvjwT5NZbpYklLlL0YwTSxh6m';
 INSERT INTO usuario (nome, email, senha_hash, data_cadastro, ativo) VALUES
-    ('Mariana Silva', 'mariana@example.com', 'HASH_FICTICIO_01', '2026-01-10', TRUE),
-    ('Lucas Oliveira', 'lucas@example.com', 'HASH_FICTICIO_02', '2026-02-15', TRUE),
-    ('Fernanda Costa', 'fernanda@example.com', 'HASH_FICTICIO_03', '2026-03-20', TRUE),
-    ('Pedro Santos', 'pedro@example.com', 'HASH_FICTICIO_04', '2026-04-05', TRUE),
-    ('Juliana Almeida', 'juliana@example.com', 'HASH_FICTICIO_05', '2026-05-12', TRUE);
+    ('Mariana Silva', 'demo@financeai.example', @hash_demo, '2026-01-10', TRUE),
+    ('Lucas Oliveira', 'lucas@example.com', @hash_demo, '2026-02-15', FALSE),
+    ('Fernanda Costa', 'fernanda@example.com', @hash_demo, '2026-03-20', FALSE),
+    ('Pedro Santos', 'pedro@example.com', @hash_demo, '2026-04-05', FALSE),
+    ('Juliana Almeida', 'juliana@example.com', @hash_demo, '2026-05-12', FALSE);
 
 INSERT INTO receita (id_usuario, id_categoria, descricao, valor, data_receita) VALUES
     (1, 1, 'Salário de novembro', 5200.00, '2026-11-05'),

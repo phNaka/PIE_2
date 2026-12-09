@@ -1,0 +1,253 @@
+openapi: 3.0.3
+info:
+  title: API do FinanceAI
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:3000/api
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Consultar o estado da API e do banco
+      security: []
+      responses:
+        "200":
+          description: Estado do serviço
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  banco: { type: string }
+                  app: { type: string }
+                  hora: { type: string, format: date-time }
+  /auth/cadastro:
+    post:
+      summary: Cadastrar usuário
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Credenciais"
+                - type: object
+                  required: [nome]
+                  properties:
+                    nome: { type: string, maxLength: 150 }
+      responses:
+        "201": { description: Conta criada }
+        "400": { $ref: "#/components/responses/Erro" }
+        "409": { $ref: "#/components/responses/Erro" }
+  /auth/login:
+    post:
+      summary: Autenticar e emitir JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credenciais" }
+      responses:
+        "200":
+          description: Login aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string }
+        "400": { $ref: "#/components/responses/Erro" }
+        "401": { $ref: "#/components/responses/Erro" }
+  /auth/sessao:
+    get:
+      summary: Consultar a conta autenticada
+      responses:
+        "200": { description: Identificador, nome e e-mail da conta }
+        "401": { $ref: "#/components/responses/Erro" }
+  /categorias:
+    get:
+      summary: Listar categorias padrão e da conta
+      responses:
+        "200":
+          description: Categorias
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Categoria" }
+        "401": { $ref: "#/components/responses/Erro" }
+    post:
+      summary: Criar categoria pessoal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, tipo]
+              properties:
+                nome: { type: string, maxLength: 100 }
+                tipo: { $ref: "#/components/schemas/Tipo" }
+      responses:
+        "201": { description: Categoria criada }
+        "400": { $ref: "#/components/responses/Erro" }
+        "401": { $ref: "#/components/responses/Erro" }
+        "409": { $ref: "#/components/responses/Erro" }
+  /categorias/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      summary: Renomear categoria pessoal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome]
+              properties:
+                nome: { type: string, maxLength: 100 }
+      responses:
+        "204": { description: Categoria atualizada }
+        "400": { $ref: "#/components/responses/Erro" }
+        "401": { $ref: "#/components/responses/Erro" }
+        "404": { $ref: "#/components/responses/Erro" }
+        "409": { $ref: "#/components/responses/Erro" }
+    delete:
+      summary: Excluir categoria pessoal sem lançamentos
+      responses:
+        "204": { description: Categoria excluída }
+        "401": { $ref: "#/components/responses/Erro" }
+        "404": { $ref: "#/components/responses/Erro" }
+        "409": { $ref: "#/components/responses/Erro" }
+  /financas/lancamentos:
+    get:
+      summary: Consultar histórico paginado
+      parameters:
+        - $ref: "#/components/parameters/Inicio"
+        - $ref: "#/components/parameters/Fim"
+        - $ref: "#/components/parameters/Tipo"
+        - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: Histórico em páginas de até 25 lançamentos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  itens:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Lancamento"
+                        - type: object
+                          properties:
+                            id: { type: integer }
+                            categoria: { type: string }
+                  pagina: { type: integer }
+                  temMais: { type: boolean }
+        "400": { $ref: "#/components/responses/Erro" }
+        "401": { $ref: "#/components/responses/Erro" }
+    post:
+      summary: Registrar receita ou despesa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Lancamento" }
+      responses:
+        "201": { description: Lançamento registrado }
+        "400": { $ref: "#/components/responses/Erro" }
+        "401": { $ref: "#/components/responses/Erro" }
+  /financas/resumo:
+    get:
+      summary: Consultar totais agrupados por mês, tipo e categoria
+      parameters:
+        - $ref: "#/components/parameters/Inicio"
+        - $ref: "#/components/parameters/Fim"
+        - $ref: "#/components/parameters/Tipo"
+      responses:
+        "200":
+          description: Totais do período
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    mes: { type: string, example: "2026-11" }
+                    tipo: { $ref: "#/components/schemas/Tipo" }
+                    id_categoria: { type: integer }
+                    categoria: { type: string }
+                    total: { type: string, example: "1350.25" }
+                    quantidade: { type: integer }
+        "400": { $ref: "#/components/responses/Erro" }
+        "401": { $ref: "#/components/responses/Erro" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Inicio:
+      name: inicio
+      in: query
+      description: Primeira data incluída
+      schema: { type: string, format: date }
+    Fim:
+      name: fim
+      in: query
+      description: Última data incluída
+      schema: { type: string, format: date }
+    Tipo:
+      name: tipo
+      in: query
+      schema: { $ref: "#/components/schemas/Tipo" }
+  responses:
+    Erro:
+      description: Mensagem de erro
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [erro]
+            properties:
+              erro: { type: string }
+  schemas:
+    Credenciais:
+      type: object
+      required: [email, senha]
+      properties:
+        email: { type: string, format: email, maxLength: 100 }
+        senha: { type: string, format: password }
+    Tipo:
+      type: string
+      enum: [receita, despesa]
+    Categoria:
+      type: object
+      properties:
+        id_categoria: { type: integer }
+        nome: { type: string }
+        tipo: { $ref: "#/components/schemas/Tipo" }
+        personalizada: { type: integer, enum: [0, 1] }
+    Lancamento:
+      type: object
+      required: [tipo, id_categoria, descricao, valor, data]
+      properties:
+        tipo: { $ref: "#/components/schemas/Tipo" }
+        id_categoria: { type: integer, minimum: 1 }
+        descricao: { type: string, maxLength: 255 }
+        valor:
+          description: Valor positivo com até duas casas decimais
+          oneOf:
+            - { type: string, example: "129.90" }
+            - { type: number, example: 129.90 }
+        data: { type: string, format: date }

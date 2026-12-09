@@ -1,28 +1,28 @@
-// Cada função devolve a mensagem do primeiro erro encontrado, ou null se estiver tudo certo.
-const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/;
-export function validarDoador(dados = {}) {
-const { nome, email, telefone } = dados;
-if (typeof nome !== "string" || nome.trim() === "") return "Nome é obrigatório";
-if (nome.length > 150) return "Nome deve ter no máximo 150 caracteres";
-if (email && !FORMATO_EMAIL.test(email)) return "E-mail inválido";
-if (telefone && String(telefone).length > 20) return "Telefone deve ter no máximo 20
-caracteres";
-return null;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DINHEIRO = /^(?:0|[1-9]\d{0,7})(?:[.,]\d{1,2})?$/;
+const DATA = /^[1-9]\d{3}-\d{2}-\d{2}$/;
+
+export function texto(valor) {
+  return typeof valor === "string" ? valor.trim() : "";
 }
-export function validarDoacao(dados = {}) {
-const { id_doador, data_doacao, itens } = dados;
-if (!Number.isInteger(id_doador)) return "id_doador é obrigatório e deve ser um número
-inteiro";
-if (!FORMATO_DATA.test(data_doacao ?? "")) return "data_doacao deve estar no formato AAAAMM-DD";
-if (!Array.isArray(itens) || itens.length === 0) return "Informe pelo menos um item";
-for (const item of itens) {
-if (!Number.isInteger(item.id_item)) return "Cada item precisa de um id_item inteiro";
-if (!Number.isInteger(item.quantidade) || item.quantidade < 1) {
-return "A quantidade de cada item deve ser um inteiro maior que zero";
+
+export function emailValido(email) {
+  return email.length <= 100 && EMAIL.test(email);
 }
+
+export function tipoValido(tipo) {
+  return tipo === "receita" || tipo === "despesa";
 }
-const ids = itens.map((item) => item.id_item);
-if (new Set(ids).size !== ids.length) return "O mesmo item aparece mais de uma vez";
-return null;
+
+export function dataValida(valor) {
+  if (typeof valor !== "string" || !DATA.test(valor)) return false;
+  const data = new Date(`${valor}T00:00:00Z`);
+  return Number.isFinite(data.getTime()) && data.toISOString().slice(0, 10) === valor;
+}
+
+export function valorMonetario(valor) {
+  const entrada = typeof valor === "number" ? String(valor) : texto(valor);
+  if (!DINHEIRO.test(entrada)) return null;
+  const decimal = entrada.replace(",", ".");
+  return Number(decimal) > 0 ? decimal : null;
 }

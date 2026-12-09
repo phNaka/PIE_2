@@ -1,0 +1,29 @@
+@api = http://127.0.0.1:3000/api
+
+### Saúde da API e do banco
+GET {{api}}/health
+
+### Rota protegida sem token. Deve retornar 401.
+GET {{api}}/financas/lancamentos
+
+### Autenticar a conta local de demonstração
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@financeai.example",
+  "senha": "FinanceAI2026!"
+}
+
+### Listar categorias acessíveis à conta
+GET {{api}}/categorias
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Listar lançamentos fictícios de novembro
+GET {{api}}/financas/lancamentos?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Consultar o resumo do mês
+GET {{api}}/financas/resumo?inicio=2026-11-01&fim=2026-11-30
+Authorization: Bearer {{login.response.body.$.token}}
